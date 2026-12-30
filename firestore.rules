@@ -1,0 +1,158 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTopic(topic) {
+      return topic is string && topic in ['赛况讨论', '车手车队', '技术策略', '线下观赛'];
+    }
+
+    function isValidReportReason(reason) {
+      return reason is string && reason in [
+        '违法违规内容',
+        '广告垃圾信息 / 引流诈骗',
+        '人身攻击 / 辱骂引战',
+        '不实谣言信息',
+        '其他不良信息'
+      ];
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 2 &&
+             data.authorName.size() <= 16 &&
+             data.content is string &&
+             data.content.size() >= 1 &&
+             data.content.size() <= 200 &&
+             isValidTopic(data.topicTag) &&
+             data.guidelinesAccepted is bool &&
+             data.guidelinesAccepted == true &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidChatReport(data) {
+      return data.reporterId is string &&
+             data.reporterId.size() >= 1 &&
+             data.reporterId.size() <= 128 &&
+             isValidId(data.messageId) &&
+             isValidReportReason(data.reason) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidUserChatPrefs(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.nickname is string &&
+             data.nickname.size() >= 2 &&
+             data.nickname.size() <= 16 &&
+             data.guidelinesAccepted is bool &&
+             data.blockedAuthors is list &&
+             data.blockedAuthors.size() <= 50 &&
+             (data.blockedAuthors.size() == 0 || data.blockedAuthors[0] is string) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Shared F1 fan chat messages (no PII stored)
+    match /chat_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && existing().guidelinesAccepted == true;
+
+      // Matches client query: .whereEqualTo("guidelinesAccepted", true)
+      allow list: if isSignedIn() && resource.data.guidelinesAccepted == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'content', 'topicTag', 'guidelinesAccepted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'authorName', 'content', 'topicTag', 'guidelinesAccepted', 'createdAt', 'updatedAt']) &&
+                       isValidChatMessage(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       isValidChatMessage(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['content', 'topicTag', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       existing().userId == request.auth.uid;
+    }
+
+    // Append-only compliance reports isolated strictly to the reporter
+    match /chat_reports/{reportId} {
+      allow get: if isSignedIn() &&
+                    isValidId(reportId) &&
+                    existing().reporterId == request.auth.uid;
+
+      // Matches client query: .whereEqualTo("reporterId", uid)
+      allow list: if isSignedIn() &&
+                     resource.data.reporterId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().keys().hasAll(['reporterId', 'messageId', 'reason', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'messageId', 'reason', 'createdAt']) &&
+                       isValidChatReport(incoming()) &&
+                       exists(/databases/$(database)/documents/chat_messages/$(incoming().messageId));
+
+      allow update, delete: if false;
+    }
+
+    // Private per-user chat preferences
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(prefId) && request.auth.uid == userId;
+
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(prefId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'nickname', 'guidelinesAccepted', 'blockedAuthors', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nickname', 'guidelinesAccepted', 'blockedAuthors', 'updatedAt']) &&
+                       isValidUserChatPrefs(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(prefId) &&
+                       request.auth.uid == userId &&
+                       isValidUserChatPrefs(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'guidelinesAccepted', 'blockedAuthors', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isValidId(prefId) && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Public F1 fan chat message shared across all signed-in users, subject to PRC internet regulations and community guidelines.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID (immutable)."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display nickname (2 to 16 chars)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message body (1 to 200 chars)."
+        },
+        "topicTag": {
+          "type": "string",
+          "enum": ["赛况讨论", "车手车队", "技术策略", "线下观赛"],
+          "description": "Topic category for filtering fan messages."
+        },
+        "guidelinesAccepted": {
+          "type": "boolean",
+          "description": "Must be true confirming the author agreed to the community compliance guidelines."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "authorName", "content", "topicTag", "guidelinesAccepted", "createdAt", "updatedAt"]
+    },
+    "ChatReport": {
+      "title": "ChatReport",
+      "description": "Append-only abuse or illegal content report filed by a signed-in fan against a message.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "description": "Reporter Firebase Auth UID."
+        },
+        "messageId": {
+          "type": "string",
+          "description": "Referenced document ID inside /chat_messages."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["违法违规内容", "广告垃圾信息 / 引流诈骗", "人身攻击 / 辱骂引战", "不实谣言信息", "其他不良信息"],
+          "description": "Structured report reason."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["reporterId", "messageId", "reason", "createdAt"]
+    },
+    "UserChatPrefs": {
+      "title": "UserChatPrefs",
+      "description": "Private per-user chat preferences including nickname, guidelines acceptance, and blocked author UIDs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "nickname": {
+          "type": "string",
+          "description": "User chosen fan nickname (2 to 16 chars)."
+        },
+        "guidelinesAccepted": {
+          "type": "boolean",
+          "description": "Whether the user accepted PRC compliance community guidelines."
+        },
+        "blockedAuthors": {
+          "type": "array",
+          "description": "Bounded list (max 50) of blocked author UIDs."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "nickname", "guidelinesAccepted", "blockedAuthors", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/chat_messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Shared fan chat messages readable by signed-in users and mutable/deletable only by the message author."
+    },
+    "/chat_reports/{reportId}": {
+      "schema": { "$ref": "ChatReport" },
+      "description": "Append-only user-submitted compliance reports readable only by the reporter."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "UserChatPrefs" },
+      "description": "Private per-user chat preferences scoped strictly to the owning userId."
+    }
+  }
+}
