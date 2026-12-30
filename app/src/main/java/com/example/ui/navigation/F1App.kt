@@ -327,9 +327,6 @@ fun F1App(
                                 onTeamClick = { constructorId ->
                                     navController.navigate(F1Routes.teamDetail(constructorId))
                                 },
-                                onAboutClick = {
-                                    navController.navigate(F1Routes.ABOUT)
-                                },
                             )
                         }
 
