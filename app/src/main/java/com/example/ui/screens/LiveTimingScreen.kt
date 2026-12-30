@@ -68,6 +68,7 @@ import com.example.ui.components.LiveTrackMapCard
 import com.example.ui.components.LoadingPitwallState
 import com.example.ui.components.PulsingLiveBadge
 import com.example.ui.components.TireCompoundBadge
+import com.example.ui.components.TrackFlagAlertOverlay
 import com.example.ui.components.TrackFlagChip
 import com.example.ui.theme.BorderHairline
 import com.example.ui.theme.ObsidianBg
@@ -176,13 +177,16 @@ fun LiveTimingScreen(
             }
 
             is UiState.Success -> {
-                LiveTimingContent(
-                    snapshot = state.data,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onBack = onBack,
-                    onDriverClick = onDriverClick,
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LiveTimingContent(
+                        snapshot = state.data,
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        onBack = onBack,
+                        onDriverClick = onDriverClick,
+                    )
+                    TrackFlagAlertOverlay(flagStatus = state.data.flagStatus)
+                }
             }
         }
     }

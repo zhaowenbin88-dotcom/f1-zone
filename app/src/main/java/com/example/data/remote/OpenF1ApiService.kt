@@ -119,6 +119,12 @@ interface OpenF1ApiService {
         @Query("date>=") dateGte: String? = null,
         @Query("date<=") dateLte: String? = null,
     ): List<OpenF1LocationDto>
+
+    @GET("team_radio")
+    suspend fun getTeamRadio(
+        @Query("session_key") sessionKey: Int,
+        @Query("driver_number") driverNumber: Int? = null,
+    ): List<OpenF1TeamRadioDto>
 }
 
 @JsonClass(generateAdapter = true)
@@ -202,4 +208,13 @@ data class OpenF1LocationDto(
     @Json(name = "x") val x: Double = 0.0,
     @Json(name = "y") val y: Double = 0.0,
     @Json(name = "z") val z: Double = 0.0,
+)
+
+@JsonClass(generateAdapter = true)
+data class OpenF1TeamRadioDto(
+    @Json(name = "session_key") val sessionKey: Int = 0,
+    @Json(name = "meeting_key") val meetingKey: Int? = null,
+    @Json(name = "driver_number") val driverNumber: Int = 0,
+    @Json(name = "date") val date: String? = null,
+    @Json(name = "recording_url") val recordingUrl: String? = null,
 )

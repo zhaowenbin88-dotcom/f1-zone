@@ -23,7 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
@@ -67,13 +70,16 @@ import com.example.ui.components.RaceChartsPanel
 import com.example.ui.components.SectorChip
 import com.example.ui.components.SegmentedPillToggle
 import com.example.ui.components.TireCompoundBadge
+import com.example.ui.components.TrackFlagAlertOverlay
 import com.example.ui.components.TrackFlagChip
 import com.example.ui.theme.BorderHairline
+import com.example.ui.theme.ChampionshipGold
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.SectorGreen
 import com.example.ui.theme.SectorPurple
 import com.example.ui.theme.SectorYellow
+import com.example.ui.theme.StatusDrsCyan
 import com.example.ui.theme.StatusSafetyCar
 import com.example.ui.theme.SurfaceCarbon
 import com.example.ui.theme.SurfaceElevated
@@ -91,6 +97,9 @@ fun LiveRaceScreen(
     onDriverClick: (String) -> Unit,
     onAboutClick: () -> Unit = {},
     onOpenLiveTiming: () -> Unit = {},
+    onOpenUpgrades: () -> Unit = {},
+    onOpenFiaNotices: () -> Unit = {},
+    onOpenTeamRadio: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -119,6 +128,9 @@ fun LiveRaceScreen(
                 onDriverClick = onDriverClick,
                 onAboutClick = onAboutClick,
                 onOpenLiveTiming = onOpenLiveTiming,
+                onOpenUpgrades = onOpenUpgrades,
+                onOpenFiaNotices = onOpenFiaNotices,
+                onOpenTeamRadio = onOpenTeamRadio,
                 modifier = modifier,
             )
         }
@@ -133,17 +145,23 @@ private fun LiveRaceContent(
     onDriverClick: (String) -> Unit,
     onAboutClick: () -> Unit,
     onOpenLiveTiming: () -> Unit,
+    onOpenUpgrades: () -> Unit,
+    onOpenFiaNotices: () -> Unit,
+    onOpenTeamRadio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var expandedDriverId by remember { mutableStateOf<String?>(null) }
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(ObsidianBg),
-        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
         item(key = "hero") {
             GrandPrixHeroBanner(
                 snapshot = snapshot,
@@ -222,6 +240,115 @@ private fun LiveRaceContent(
             }
         }
 
+        item(key = "paddock_quick_hub") {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            ) {
+                QuickFeatureCard(
+                    title = "赛车升级",
+                    subtitle = "空力 · 底板 · 动力",
+                    badge = "2026",
+                    accent = StatusDrsCyan,
+                    icon = Icons.Rounded.Build,
+                    testTag = "open_upgrades_card",
+                    onClick = onOpenUpgrades,
+                    modifier = Modifier.weight(1f),
+                )
+                QuickFeatureCard(
+                    title = "FIA 通知",
+                    subtitle = "裁决文件 · PDF 下载",
+                    badge = "官方",
+                    accent = ChampionshipGold,
+                    icon = Icons.Rounded.Gavel,
+                    testTag = "open_fia_notices_card",
+                    onClick = onOpenFiaNotices,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        item(key = "team_radio_entry") {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = SurfaceCarbon,
+                border = BorderStroke(1.dp, SectorPurple.copy(alpha = 0.48f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onOpenTeamRadio)
+                    .testTag("open_team_radio_banner"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SectorPurple.copy(alpha = 0.18f),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.GraphicEq,
+                                contentDescription = null,
+                                tint = SectorPurple,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Text(
+                                text = "Team Radio 历史电台",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                maxLines = 1,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = SectorPurple.copy(alpha = 0.22f),
+                            ) {
+                                Text(
+                                    text = "MP3 原声",
+                                    style = TelemetryTextStyle.copy(
+                                        color = SectorPurple,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "回听 2023–2026 车手无线电录音 · 经典金句档案",
+                            style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "进入 Team Radio 历史电台",
+                        tint = SectorPurple,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+
         item(key = "tabs") {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 SegmentedPillToggle(
@@ -292,6 +419,9 @@ private fun LiveRaceContent(
                     .padding(horizontal = 24.dp, vertical = 18.dp),
             )
         }
+        }
+
+        TrackFlagAlertOverlay(flagStatus = snapshot.flagStatus)
     }
 }
 
@@ -707,6 +837,91 @@ private fun RaceControlCard(
                 Text(
                     text = entry.message,
                     style = MaterialTheme.typography.bodyMedium.copy(color = TextPrimary),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickFeatureCard(
+    title: String,
+    subtitle: String,
+    badge: String,
+    accent: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SurfaceCarbon,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = accent.copy(alpha = 0.16f),
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = accent.copy(alpha = 0.2f),
+                    ) {
+                        Text(
+                            text = badge,
+                            style = TelemetryTextStyle.copy(
+                                color = accent,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = TextSecondary,
+                        fontSize = 10.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

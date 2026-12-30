@@ -1,0 +1,353 @@
+package com.example.data.local
+
+import androidx.compose.runtime.Immutable
+
+enum class UpgradeCategory(val label: String) {
+    ALL("全部"),
+    FLOOR("底板/扩散器"),
+    WING("前/尾翼"),
+    AERO("空力/侧箱"),
+    POWER_UNIT("动力/电控"),
+    CHASSIS("底盘/减重"),
+}
+
+enum class UpgradeImpact(val label: String) {
+    PERFORMANCE("性能优化"),
+    WEIGHT_SAVING("轻量化减重"),
+    CIRCUIT_SPECIFIC("赛道定制"),
+    RELIABILITY("可靠性提升"),
+    REGULATION("规则适配"),
+}
+
+@Immutable
+data class CarUpgradeItem(
+    val id: String,
+    val season: Int,
+    val roundNumber: Int,
+    val roundName: String,
+    val constructorId: String,
+    val teamChineseName: String,
+    val componentName: String,
+    val category: UpgradeCategory,
+    val impact: UpgradeImpact,
+    val isMajor: Boolean,
+    val technicalGoal: String,
+    val description: String,
+    val officialDocUrl: String = F1UpgradesArchive.FIA_DOCUMENTS_PORTAL,
+)
+
+object F1UpgradesArchive {
+    const val FIA_DOCUMENTS_PORTAL =
+        "https://www.fia.com/documents/championships/fia-formula-one-world-championship-14"
+
+    val teamFilters: List<Pair<String, String>> = listOf(
+        "all" to "全部车队",
+        "mclaren" to "迈凯伦",
+        "ferrari" to "法拉利",
+        "red_bull" to "红牛",
+        "mercedes" to "梅赛德斯",
+        "aston_martin" to "阿斯顿·马丁",
+        "williams" to "威廉姆斯",
+        "alpine" to "Alpine",
+        "rb" to "Racing Bulls",
+        "haas" to "哈斯",
+        "audi" to "奥迪",
+    )
+
+    val upgrades: List<CarUpgradeItem> = listOf(
+        // Ferrari
+        CarUpgradeItem(
+            id = "fer_2026_us_floor",
+            season = 2026,
+            roundNumber = 19,
+            roundName = "美国大奖赛",
+            constructorId = "ferrari",
+            teamChineseName = "法拉利",
+            componentName = "全新底板主体与文丘里通道",
+            category = UpgradeCategory.FLOOR,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "强化高速弯中底部负压稳定性，缓解弹跳",
+            description = "针对 SF-26 重新设计了底板前缘导流片及文丘里喉部截面，优化底板边缘涡流密封效应，使赛车在连续S弯（如奥斯汀第一计时段）能够保持更稳定的空气动力学平台。",
+        ),
+        CarUpgradeItem(
+            id = "fer_2026_us_sidepod",
+            season = 2026,
+            roundNumber = 19,
+            roundName = "美国大奖赛",
+            constructorId = "ferrari",
+            teamChineseName = "法拉利",
+            componentName = "收窄型侧箱下切与后部车身",
+            category = UpgradeCategory.AERO,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "扩大向扩散器上方的气流输送量",
+            description = "调整散热器进气口几何形状与侧箱下切曲面，降低阻力并提高直道 X 模式主动空气动力学效率，同时改善尾翼下方清洁气流的导流质量。",
+        ),
+        CarUpgradeItem(
+            id = "fer_2026_hun_rw",
+            season = 2026,
+            roundNumber = 13,
+            roundName = "匈牙利大奖赛",
+            constructorId = "ferrari",
+            teamChineseName = "法拉利",
+            componentName = "高下压力尾翼与排气导流襟翼",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.CIRCUIT_SPECIFIC,
+            isMajor = false,
+            technicalGoal = "提升低速技术弯角牵引力与出弯抓地力",
+            description = "在尾部防撞结构上方匹配创新排气导流襟翼布局，结合更大攻角的 Z 模式尾翼上片配置，在亨格罗林等高曲率赛道显著增强后轮抓地力。",
+        ),
+
+        // Mercedes
+        CarUpgradeItem(
+            id = "mer_2026_us_package",
+            season = 2026,
+            roundNumber = 19,
+            roundName = "美国大奖赛",
+            constructorId = "mercedes",
+            teamChineseName = "梅赛德斯",
+            componentName = "锯齿状底板边缘与侧翼板升级",
+            category = UpgradeCategory.FLOOR,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "修复高速弯前后轴平衡不一致问题",
+            description = "延续本赛季标志性的锯齿状底板边缘设计，进一步细化翼槽排列角度，在高侧风和路面颠簸环境下减少侧向气流泄露，提升赛车弯中入弯信心。",
+        ),
+        CarUpgradeItem(
+            id = "mer_2026_rw_miniflap",
+            season = 2026,
+            roundNumber = 16,
+            roundName = "意大利大奖赛",
+            constructorId = "mercedes",
+            teamChineseName = "梅赛德斯",
+            componentName = "尾翼端板转角迷你襟翼组件",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = false,
+            technicalGoal = "低阻状态下提升局部下压力效率",
+            description = "在尾翼上角区域新增小型导流襟翼，配合 X 模式主动开闭逻辑，在不显著增加长直道空气阻力的前提下优化尾翼翼尖涡流。",
+        ),
+        CarUpgradeItem(
+            id = "mer_2026_pu_map",
+            season = 2026,
+            roundNumber = 10,
+            roundName = "西班牙大奖赛",
+            constructorId = "mercedes",
+            teamChineseName = "梅赛德斯",
+            componentName = "混动能量回收与电控标定更新",
+            category = UpgradeCategory.POWER_UNIT,
+            impact = UpgradeImpact.RELIABILITY,
+            isMajor = true,
+            technicalGoal = "减少长直道末端电量衰减（Super-clipping）",
+            description = "针对 2026 年 50/50 油电功率分配新规优化 ECU 能量部署策略与涡轮增压器热管理曲线，在全油门区段维持更平顺的电功率输出。",
+        ),
+
+        // McLaren
+        CarUpgradeItem(
+            id = "mcl_2026_sum_floor",
+            season = 2026,
+            roundNumber = 12,
+            roundName = "英国大奖赛",
+            constructorId = "mclaren",
+            teamChineseName = "迈凯伦",
+            componentName = "全新规格底板与扩散器喉部",
+            category = UpgradeCategory.FLOOR,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "改善窄轮距新规赛车重刹区稳定性",
+            description = "夏休前推出的重磅底板大改套件，重构了底板侧边导流翼片与扩散器过渡曲面，显著减轻赛车在高速入弯重刹时的后轴摆动趋势。",
+        ),
+        CarUpgradeItem(
+            id = "mcl_2026_hun_rw",
+            season = 2026,
+            roundNumber = 13,
+            roundName = "匈牙利大奖赛",
+            constructorId = "mclaren",
+            teamChineseName = "迈凯伦",
+            componentName = "高下压力双模式尾翼套件",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.CIRCUIT_SPECIFIC,
+            isMajor = false,
+            technicalGoal = "提升中低速连续弯下压力峰值",
+            description = "针对高下压力赛道优化 Z 模式尾翼主翼面弦长分布，缩短主动翼面切换响应时间，兼顾单圈极速与正赛长距离轮胎温度控制。",
+        ),
+        CarUpgradeItem(
+            id = "mcl_2026_cooling",
+            season = 2026,
+            roundNumber = 7,
+            roundName = "摩纳哥大奖赛",
+            constructorId = "mclaren",
+            teamChineseName = "迈凯伦",
+            componentName = "鲨鱼鳍百叶散热与后刹车导管套件",
+            category = UpgradeCategory.AERO,
+            impact = UpgradeImpact.RELIABILITY,
+            isMajor = false,
+            technicalGoal = "提升低速街道赛热衰减冗余",
+            description = "加大引擎盖鲨鱼鳍侧百叶窗开口面积，并重新布置后刹车导管进气口，确保高温低速街道赛条件下电池组与制动系统维持理想工作窗口。",
+        ),
+
+        // Red Bull Racing
+        CarUpgradeItem(
+            id = "rbr_2026_weight",
+            season = 2026,
+            roundNumber = 14,
+            roundName = "比利时大奖赛",
+            constructorId = "red_bull",
+            teamChineseName = "红牛",
+            componentName = "轻量化底板拉杆与碳纤维外壳",
+            category = UpgradeCategory.CHASSIS,
+            impact = UpgradeImpact.WEIGHT_SAVING,
+            isMajor = true,
+            technicalGoal = "减轻车重并腾出配重调整空间",
+            description = "对底板支撑拉杆及变速箱外围蒙皮进行结构减重，优化前后轴配重自由度，帮助车手更灵活地应对 2026 新规下轻量化底盘的动态响应。",
+        ),
+        CarUpgradeItem(
+            id = "rbr_2026_pu_ford",
+            season = 2026,
+            roundNumber = 11,
+            roundName = "奥地利大奖赛",
+            constructorId = "red_bull",
+            teamChineseName = "红牛",
+            componentName = "红牛-福特动力单元能量部署软件",
+            category = UpgradeCategory.POWER_UNIT,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "提升高海拔及坡道赛道超车 Boost 效率",
+            description = "结合自研动力单元早期赛事遥测数据，更新手动超车模式（Manual Override）电控映射表，改善弯道出弯扭矩线性度与直道尾速表现。",
+        ),
+        CarUpgradeItem(
+            id = "rbr_2026_xmode_rw",
+            season = 2026,
+            roundNumber = 16,
+            roundName = "意大利大奖赛",
+            constructorId = "red_bull",
+            teamChineseName = "红牛",
+            componentName = "低阻 X 模式专用尾翼总成",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.CIRCUIT_SPECIFIC,
+            isMajor = false,
+            technicalGoal = "最大化蒙扎长直道减阻效果",
+            description = "减小尾翼主平面迎风面积并优化连杆执行机构刚度，确保在 X 模式高速巡航时翼面形变完全符合 FIA 载荷测试标准。",
+        ),
+
+        // Aston Martin
+        CarUpgradeItem(
+            id = "amr_2026_bspec_nose",
+            season = 2026,
+            roundNumber = 13,
+            roundName = "匈牙利大奖赛",
+            constructorId = "aston_martin",
+            teamChineseName = "阿斯顿·马丁",
+            componentName = "AMR26 B版全新鼻锥与前翼",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "彻底重构全车前端气流分配架构",
+            description = "本赛季最具瞩目的 B 版大改套件之一，由技术团队主导重新设计的鼻锥截面与前翼端板，显著改善导向前悬挂及底板前缘的乱流控制。",
+        ),
+        CarUpgradeItem(
+            id = "amr_2026_bspec_chassis",
+            season = 2026,
+            roundNumber = 13,
+            roundName = "匈牙利大奖赛",
+            constructorId = "aston_martin",
+            teamChineseName = "阿斯顿·马丁",
+            componentName = "底盘与变速箱壳体减重工程",
+            category = UpgradeCategory.CHASSIS,
+            impact = UpgradeImpact.WEIGHT_SAVING,
+            isMajor = true,
+            technicalGoal = "削减整车干重以释放本田动力单元潜力",
+            description = "采用全新铺层工艺优化单体壳外围附件与变速箱壳体重量，配合更紧凑的尾部封装布局，降低质心高度并提升快速变向敏捷度。",
+        ),
+
+        // Williams
+        CarUpgradeItem(
+            id = "wil_2026_floor_edge",
+            season = 2026,
+            roundNumber = 9,
+            roundName = "加拿大大奖赛",
+            constructorId = "williams",
+            teamChineseName = "威廉姆斯",
+            componentName = "底板侧翼导流翅与前刹车风道",
+            category = UpgradeCategory.FLOOR,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = false,
+            technicalGoal = "增强轮胎后方乱流管理与冷却效率",
+            description = "细化底板外沿涡流发生器尺寸，协同改良前轮内侧气流偏转板，减少重刹区前轮抱死倾向并提升中高速弯下压力一致性。",
+        ),
+
+        // Alpine
+        CarUpgradeItem(
+            id = "alp_2026_sidepod",
+            season = 2026,
+            roundNumber = 15,
+            roundName = "荷兰大奖赛",
+            constructorId = "alpine",
+            teamChineseName = "Alpine",
+            componentName = "紧凑型侧箱上表面滑道升级",
+            category = UpgradeCategory.AERO,
+            impact = UpgradeImpact.PERFORMANCE,
+            isMajor = true,
+            technicalGoal = "提高后轴下压力并降低空气阻力比",
+            description = "针对赞德沃特高下压力与阵风环境推出新侧箱包覆结构，改善后悬架上叉臂周边的流速，降低出弯转向过度风险。",
+        ),
+
+        // Racing Bulls
+        CarUpgradeItem(
+            id = "rb_2026_front_wing",
+            season = 2026,
+            roundNumber = 8,
+            roundName = "西班牙大奖赛",
+            constructorId = "rb",
+            teamChineseName = "Racing Bulls",
+            componentName = "主动翼面联动机构与前翼端板",
+            category = UpgradeCategory.WING,
+            impact = UpgradeImpact.REGULATION,
+            isMajor = false,
+            technicalGoal = "符合 FIA 最新前翼刚度测试指令",
+            description = "增强前翼主翼片与端板连接处的碳纤维加强筋刚度，满足 2026 年中 FIA 静态载荷检测要求，同时微调外侧翼尖导流曲率。",
+        ),
+
+        // Haas
+        CarUpgradeItem(
+            id = "haa_2026_floor",
+            season = 2026,
+            roundNumber = 18,
+            roundName = "新加坡大奖赛",
+            constructorId = "haas",
+            teamChineseName = "哈斯",
+            componentName = "升级版底板导流栅格与散热百叶",
+            category = UpgradeCategory.AERO,
+            impact = UpgradeImpact.CIRCUIT_SPECIFIC,
+            isMajor = false,
+            technicalGoal = "改善湿热夜赛条件下的散热与稳定性",
+            description = "增设引擎盖侧方高效散热孔位并重新微调底板前栅格叶片倾角，增强低速连续弯道的抓地力表现。",
+        ),
+
+        // Audi / Sauber
+        CarUpgradeItem(
+            id = "aud_2026_pu_chassis",
+            season = 2026,
+            roundNumber = 12,
+            roundName = "英国大奖赛",
+            constructorId = "audi",
+            teamChineseName = "奥迪",
+            componentName = "动力单元冷却布局与后悬架几何优化",
+            category = UpgradeCategory.POWER_UNIT,
+            impact = UpgradeImpact.RELIABILITY,
+            isMajor = true,
+            technicalGoal = "优化奥迪新厂队动力单元热平衡与后胎磨损",
+            description = "围绕 2026 全新厂队动力单元架构重新梳理侧箱内部冷却管路，并小幅调整后悬挂抗下潜几何，降低正赛长距离轮胎过热风险。",
+        ),
+    )
+
+    fun filterUpgrades(
+        teamId: String,
+        category: UpgradeCategory,
+    ): List<CarUpgradeItem> = upgrades.filter { item ->
+        val teamOk = teamId == "all" || item.constructorId.equals(teamId, ignoreCase = true)
+        val catOk = category == UpgradeCategory.ALL || item.category == category
+        teamOk && catOk
+    }
+}

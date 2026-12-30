@@ -54,9 +54,11 @@ import com.example.data.local.F1ChampionBios
 import com.example.data.local.F1ChampionsArchive
 import com.example.data.local.F1CircuitArchive
 import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.CarUpgradesScreen
 import com.example.ui.screens.ChampionDetailScreen
 import com.example.ui.screens.CircuitDetailScreen
 import com.example.ui.screens.DriverProfileScreen
+import com.example.ui.screens.FiaNoticesScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.LiveRaceScreen
 import com.example.ui.screens.LiveTimingScreen
@@ -64,6 +66,7 @@ import com.example.ui.screens.RaceResultDetailScreen
 import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.StandingsScreen
 import com.example.ui.screens.TeamProfileScreen
+import com.example.ui.screens.TeamRadioScreen
 import com.example.ui.screens.TeamsHubScreen
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.RacingRed
@@ -86,6 +89,9 @@ object F1Routes {
     const val RACE_RESULT_DETAIL = "race_result/{season}/{round}"
     const val ABOUT = "about"
     const val LIVE_TIMING = "live_timing"
+    const val UPGRADES = "upgrades"
+    const val FIA_NOTICES = "fia_notices"
+    const val TEAM_RADIO = "team_radio"
 
     fun driverDetail(driverId: String) = "driver/$driverId"
     fun teamDetail(constructorId: String) = "team/$constructorId"
@@ -273,6 +279,15 @@ fun F1App(
                                 onOpenLiveTiming = {
                                     navController.navigate(F1Routes.LIVE_TIMING)
                                 },
+                                onOpenUpgrades = {
+                                    navController.navigate(F1Routes.UPGRADES)
+                                },
+                                onOpenFiaNotices = {
+                                    navController.navigate(F1Routes.FIA_NOTICES)
+                                },
+                                onOpenTeamRadio = {
+                                    navController.navigate(F1Routes.TEAM_RADIO)
+                                },
                             )
                         }
 
@@ -285,6 +300,30 @@ fun F1App(
                                 onDriverClick = { driverId ->
                                     navController.navigate(F1Routes.driverDetail(driverId))
                                 },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                            )
+                        }
+
+                        composable(F1Routes.UPGRADES) {
+                            CarUpgradesScreen(
+                                onBack = { navController.popBackStack() },
+                                onTeamClick = { constructorId ->
+                                    navController.navigate(F1Routes.teamDetail(constructorId))
+                                },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                            )
+                        }
+
+                        composable(F1Routes.FIA_NOTICES) {
+                            FiaNoticesScreen(
+                                onBack = { navController.popBackStack() },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                            )
+                        }
+
+                        composable(F1Routes.TEAM_RADIO) {
+                            TeamRadioScreen(
+                                onBack = { navController.popBackStack() },
                                 modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                             )
                         }
