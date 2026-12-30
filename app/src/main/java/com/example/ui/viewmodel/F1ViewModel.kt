@@ -9,6 +9,8 @@ import com.example.data.model.SeasonRaceSummary
 import com.example.data.model.StandingsSnapshot
 import com.example.data.model.TeamProfile
 import com.example.data.model.UiState
+import com.example.data.remote.CircuitWeatherInfo
+import com.example.data.remote.CircuitWeatherRepository
 import com.example.data.repository.F1Repository
 import com.example.data.repository.HistoricalResultsRepository
 import kotlinx.coroutines.delay
@@ -46,6 +48,9 @@ class F1ViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private val _circuitWeatherState = MutableStateFlow<UiState<List<CircuitWeatherInfo>>>(UiState.Loading)
+    val circuitWeatherState: StateFlow<UiState<List<CircuitWeatherInfo>>> = _circuitWeatherState.asStateFlow()
+
     init {
         refreshAll()
         startAutoPollLoop()
@@ -73,9 +78,13 @@ class F1ViewModel(
                 val races = historyRepository.fetchSeasonRaces(season)
                 _seasonRacesState.value = UiState.Success(races)
             }
+            val weatherJob = launch {
+                fetchCircuitWeatherInternal()
+            }
             liveJob.join()
             standingsJob.join()
             racesJob.join()
+            weatherJob.join()
             _isRefreshing.value = false
         }
     }
@@ -114,10 +123,42 @@ class F1ViewModel(
     fun refreshLive() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            val snapshot = repository.fetchLiveSession()
-            _liveState.value = UiState.Success(snapshot)
+            val liveJob = launch {
+                val snapshot = repository.fetchLiveSession()
+                _liveState.value = UiState.Success(snapshot)
+            }
+            val weatherJob = launch {
+                fetchCircuitWeatherInternal()
+            }
+            liveJob.join()
+            weatherJob.join()
             _isRefreshing.value = false
         }
+    }
+
+    fun refreshWeather() {
+        viewModelScope.launch {
+            fetchCircuitWeatherInternal()
+        }
+    }
+
+    private suspend fun fetchCircuitWeatherInternal() {
+        if (_circuitWeatherState.value !is UiState.Success) {
+            _circuitWeatherState.value = UiState.Loading
+        }
+        runCatching { CircuitWeatherRepository.fetchAllCircuitWeather() }
+            .onSuccess { list ->
+                if (list.isNotEmpty()) {
+                    _circuitWeatherState.value = UiState.Success(list)
+                } else if (_circuitWeatherState.value !is UiState.Success) {
+                    _circuitWeatherState.value = UiState.Error("暂未获取到赛道天气数据")
+                }
+            }
+            .onFailure {
+                if (_circuitWeatherState.value !is UiState.Success) {
+                    _circuitWeatherState.value = UiState.Error("无法同步赛道天气，请检查网络后重试")
+                }
+            }
     }
 
     fun getDriverProfile(driverId: String): DriverProfile = repository.getDriverProfile(driverId)

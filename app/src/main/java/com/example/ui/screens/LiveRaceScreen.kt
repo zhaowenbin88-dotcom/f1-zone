@@ -162,12 +162,44 @@ private fun LiveRaceContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+        item(key = "top_logo_bar") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(ObsidianBg)
+                    .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp),
+            ) {
+                F1ZoneWordmark(compact = true)
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(
+                    onClick = onAboutClick,
+                    modifier = Modifier.testTag("open_about_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = "关于F1地带",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onRefresh,
+                    modifier = Modifier.testTag("refresh_live_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "刷新比赛数据",
+                        tint = if (isRefreshing) RacingRed else TextPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+
         item(key = "hero") {
             GrandPrixHeroBanner(
                 snapshot = snapshot,
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                onAboutClick = onAboutClick,
             )
         }
 
@@ -428,15 +460,12 @@ private fun LiveRaceContent(
 @Composable
 private fun GrandPrixHeroBanner(
     snapshot: LiveSessionSnapshot,
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit,
-    onAboutClick: () -> Unit,
 ) {
     val progress = (snapshot.currentLap.toFloat() / snapshot.totalLaps.coerceAtLeast(1)).coerceIn(0f, 1f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(275.dp),
+            .height(196.dp),
     ) {
         LocalArtworkBackdrop(
             resId = R.drawable.img_hero_pitwall,
@@ -450,71 +479,75 @@ private fun GrandPrixHeroBanner(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PulsingLiveBadge(
+                    label = if (snapshot.isLiveNow) "LIVE 实时" else snapshot.source.label,
+                    isLive = snapshot.isLiveNow,
+                )
+                TrackFlagChip(status = snapshot.flagStatus)
+                Spacer(modifier = Modifier.weight(1f))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = SurfaceCarbon.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.45f)),
                 ) {
-                    F1ZoneWordmark(compact = true)
-                    Spacer(modifier = Modifier.weight(1f))
-                    IconButton(
-                        onClick = onAboutClick,
-                        modifier = Modifier.testTag("open_about_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = "关于F1地带",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = onRefresh,
-                        modifier = Modifier.testTag("refresh_live_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "刷新比赛数据",
-                            tint = if (isRefreshing) RacingRed else TextPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PulsingLiveBadge(
-                        label = if (snapshot.isLiveNow) "LIVE 实时" else snapshot.source.label,
-                        isLive = snapshot.isLiveNow,
+                    Text(
+                        text = "${snapshot.season} · ${snapshot.sessionName}",
+                        style = TelemetryTextStyle.copy(
+                            color = TextPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.3.sp,
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     )
-                    TrackFlagChip(status = snapshot.flagStatus)
                 }
             }
 
             Column {
-                Text(
-                    text = "${snapshot.season} · ${snapshot.sessionName}",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = RacingRed,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = snapshot.raceName,
-                    style = MaterialTheme.typography.displayMedium.copy(color = TextPrimary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = snapshot.circuitName,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.5.dp)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(RacingRed),
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = snapshot.raceName,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                color = TextPrimary,
+                                fontSize = 20.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.2.sp,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = snapshot.circuitName,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = TextSecondary.copy(alpha = 0.92f),
+                                fontSize = 12.sp,
+                                letterSpacing = 0.1.sp,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

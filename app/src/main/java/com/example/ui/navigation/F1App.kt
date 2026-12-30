@@ -3,6 +3,7 @@ package com.example.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -53,6 +54,7 @@ import com.example.data.local.F1Calendar2027Archive
 import com.example.data.local.F1ChampionBios
 import com.example.data.local.F1ChampionsArchive
 import com.example.data.local.F1CircuitArchive
+import com.example.ui.components.CircuitWeatherBottomBar
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.CarUpgradesScreen
 import com.example.ui.screens.ChampionDetailScreen
@@ -162,6 +164,7 @@ fun F1App(
     val raceDetailState by viewModel.raceDetailState.collectAsStateWithLifecycle()
     val teams by viewModel.teams.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val circuitWeatherState by viewModel.circuitWeatherState.collectAsStateWithLifecycle()
 
     val navigateToTab: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -185,32 +188,41 @@ fun F1App(
             contentWindowInsets = WindowInsets.statusBars,
             bottomBar = {
                 if (showTopLevelNav && !useNavRail) {
-                    NavigationBar(
-                        containerColor = SurfaceCarbon,
-                        contentColor = TextPrimary,
-                        windowInsets = WindowInsets.navigationBars,
-                    ) {
-                        topLevelDestinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label,
-                                    )
-                                },
-                                label = { Text(dest.label, maxLines = 1, softWrap = false) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = TextPrimary,
-                                    selectedTextColor = TextPrimary,
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary,
-                                    indicatorColor = RacingRed.copy(alpha = 0.25f),
-                                ),
-                                modifier = Modifier.testTag(dest.testTag),
-                            )
+                    Column {
+                        CircuitWeatherBottomBar(
+                            state = circuitWeatherState,
+                            onRefresh = { viewModel.refreshWeather() },
+                            onOpenCircuit = { roundNum ->
+                                navController.navigate(F1Routes.circuitDetail(roundNum))
+                            },
+                        )
+                        NavigationBar(
+                            containerColor = SurfaceCarbon,
+                            contentColor = TextPrimary,
+                            windowInsets = WindowInsets.navigationBars,
+                        ) {
+                            topLevelDestinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label,
+                                        )
+                                    },
+                                    label = { Text(dest.label, maxLines = 1, softWrap = false) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = TextPrimary,
+                                        selectedTextColor = TextPrimary,
+                                        unselectedIconColor = TextSecondary,
+                                        unselectedTextColor = TextSecondary,
+                                        indicatorColor = RacingRed.copy(alpha = 0.25f),
+                                    ),
+                                    modifier = Modifier.testTag(dest.testTag),
+                                )
+                            }
                         }
                     }
                 }
