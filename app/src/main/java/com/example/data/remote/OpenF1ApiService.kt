@@ -111,6 +111,14 @@ interface OpenF1ApiService {
     suspend fun getWeather(
         @Query("session_key") sessionKey: Int,
     ): List<OpenF1WeatherDto>
+
+    @GET("location")
+    suspend fun getLocation(
+        @Query("session_key") sessionKey: Int,
+        @Query("driver_number") driverNumber: Int? = null,
+        @Query("date>=") dateGte: String? = null,
+        @Query("date<=") dateLte: String? = null,
+    ): List<OpenF1LocationDto>
 }
 
 @JsonClass(generateAdapter = true)
@@ -185,4 +193,13 @@ data class OpenF1RaceControlDto(
 data class OpenF1WeatherDto(
     @Json(name = "air_temperature") val airTemperature: Double? = null,
     @Json(name = "track_temperature") val trackTemperature: Double? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class OpenF1LocationDto(
+    @Json(name = "driver_number") val driverNumber: Int = 0,
+    @Json(name = "date") val date: String? = null,
+    @Json(name = "x") val x: Double = 0.0,
+    @Json(name = "y") val y: Double = 0.0,
+    @Json(name = "z") val z: Double = 0.0,
 )

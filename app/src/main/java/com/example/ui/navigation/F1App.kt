@@ -4,15 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -21,9 +25,13 @@ import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -37,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -57,8 +66,10 @@ import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.ChampionDetailScreen
 import com.example.ui.screens.CircuitDetailScreen
 import com.example.ui.screens.DriverProfileScreen
+import com.example.ui.screens.FanChatScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.LiveRaceScreen
+import com.example.ui.screens.LiveTimingScreen
 import com.example.ui.screens.RaceResultDetailScreen
 import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.StandingsScreen
@@ -84,6 +95,8 @@ object F1Routes {
     const val CHAMPION_DETAIL = "champion/{championId}"
     const val RACE_RESULT_DETAIL = "race_result/{season}/{round}"
     const val ABOUT = "about"
+    const val LIVE_TIMING = "live_timing"
+    const val FAN_CHAT = "fan_chat"
 
     fun driverDetail(driverId: String) = "driver/$driverId"
     fun teamDetail(constructorId: String) = "team/$constructorId"
@@ -175,6 +188,31 @@ fun F1App(
         Scaffold(
             containerColor = ObsidianBg,
             contentWindowInsets = WindowInsets.statusBars,
+            floatingActionButtonPosition = FabPosition.Center,
+            floatingActionButton = {
+                if (showTopLevelNav && !useNavRail) {
+                    FloatingActionButton(
+                        onClick = { navController.navigate(F1Routes.FAN_CHAT) },
+                        shape = CircleShape,
+                        containerColor = RacingRed,
+                        contentColor = Color.White,
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 8.dp,
+                            pressedElevation = 12.dp,
+                        ),
+                        modifier = Modifier
+                            .offset(y = 10.dp)
+                            .size(56.dp)
+                            .testTag("center_chat_fab"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Forum,
+                            contentDescription = "打开车迷聊天室",
+                            modifier = Modifier.size(25.dp),
+                        )
+                    }
+                }
+            },
             bottomBar = {
                 if (showTopLevelNav && !useNavRail) {
                     NavigationBar(
@@ -243,6 +281,23 @@ fun F1App(
                                 modifier = Modifier.testTag(dest.testTag),
                             )
                         }
+                        Spacer(modifier = Modifier.weight(1f))
+                        FloatingActionButton(
+                            onClick = { navController.navigate(F1Routes.FAN_CHAT) },
+                            shape = CircleShape,
+                            containerColor = RacingRed,
+                            contentColor = Color.White,
+                            modifier = Modifier
+                                .padding(bottom = 16.dp)
+                                .size(50.dp)
+                                .testTag("rail_chat_fab"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Forum,
+                                contentDescription = "打开车迷聊天室",
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                     }
                 }
 
@@ -268,6 +323,29 @@ fun F1App(
                                 onAboutClick = {
                                     navController.navigate(F1Routes.ABOUT)
                                 },
+                                onOpenLiveTiming = {
+                                    navController.navigate(F1Routes.LIVE_TIMING)
+                                },
+                            )
+                        }
+
+                        composable(F1Routes.LIVE_TIMING) {
+                            LiveTimingScreen(
+                                state = liveState,
+                                isRefreshing = isRefreshing,
+                                onRefresh = { viewModel.refreshLive() },
+                                onBack = { navController.popBackStack() },
+                                onDriverClick = { driverId ->
+                                    navController.navigate(F1Routes.driverDetail(driverId))
+                                },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                            )
+                        }
+
+                        composable(F1Routes.FAN_CHAT) {
+                            FanChatScreen(
+                                onBack = { navController.popBackStack() },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                             )
                         }
 

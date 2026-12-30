@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Flag
@@ -89,6 +90,7 @@ fun LiveRaceScreen(
     onRefresh: () -> Unit,
     onDriverClick: (String) -> Unit,
     onAboutClick: () -> Unit = {},
+    onOpenLiveTiming: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -116,6 +118,7 @@ fun LiveRaceScreen(
                 onRefresh = onRefresh,
                 onDriverClick = onDriverClick,
                 onAboutClick = onAboutClick,
+                onOpenLiveTiming = onOpenLiveTiming,
                 modifier = modifier,
             )
         }
@@ -129,6 +132,7 @@ private fun LiveRaceContent(
     onRefresh: () -> Unit,
     onDriverClick: (String) -> Unit,
     onAboutClick: () -> Unit,
+    onOpenLiveTiming: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -147,6 +151,75 @@ private fun LiveRaceContent(
                 onRefresh = onRefresh,
                 onAboutClick = onAboutClick,
             )
+        }
+
+        item(key = "live_timing_entry") {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SurfaceCarbon,
+                border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onOpenLiveTiming)
+                    .testTag("open_live_timing_banner"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = RacingRed.copy(alpha = 0.18f),
+                        modifier = Modifier.size(42.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Timer,
+                                contentDescription = null,
+                                tint = RacingRed,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Live Timing",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.6.sp,
+                                ),
+                            )
+                            PulsingLiveBadge(
+                                label = if (snapshot.isLiveNow) "实时" else "赛道图",
+                                isLive = snapshot.isLiveNow,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "实时车手赛道位置图 · S1/S2/S3 全遥测矩阵 · 自动刷新",
+                            style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "进入 Live Timing",
+                        tint = RacingRed,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         }
 
         item(key = "tabs") {

@@ -7,6 +7,7 @@ import com.example.data.model.ConstructorStanding
 import com.example.data.model.DataSourceKind
 import com.example.data.model.DriverProfile
 import com.example.data.model.DriverStanding
+import com.example.data.model.DriverTrackPosition
 import com.example.data.model.LiveSessionSnapshot
 import com.example.data.model.RaceControlEntry
 import com.example.data.model.SectorSplit
@@ -16,6 +17,8 @@ import com.example.data.model.TeamProfile
 import com.example.data.model.TimingEntry
 import com.example.data.model.TireCompound
 import com.example.data.model.TrackFlagStatus
+import com.example.data.model.TrackMapData
+import com.example.data.model.TrackPoint
 import com.example.data.remote.OpenF1IntervalDtoAdapter
 import com.example.data.remote.JolpicaApiService
 import com.example.data.remote.OpenF1ApiService
@@ -343,6 +346,19 @@ class F1Repository {
             else -> TrackFlagStatus.CHEQUERED
         }
 
+        val refMillis = latestIntervalByNum.values
+            .mapNotNull { parseIsoMillis(it?.date) }
+            .maxOrNull()
+            ?: raceControlRaw.mapNotNull { parseIsoMillis(it.date) }.maxOrNull()
+            ?: endMillis
+
+        val leaderNum = timings.firstOrNull()?.driverNumber?.toIntOrNull()
+        val trackMap = if (refMillis != null && leaderNum != null) {
+            runCatching { fetchOpenF1TrackMap(key, leaderNum, refMillis) }.getOrNull()
+        } else {
+            null
+        }
+
         LiveSessionSnapshot(
             season = latest.year,
             round = null,
@@ -361,6 +377,7 @@ class F1Repository {
             timings = timings,
             raceControlFeed = rcList,
             raceChart = raceChart,
+            trackMap = trackMap,
         )
     }
 
@@ -575,6 +592,76 @@ class F1Repository {
         else -> nat ?: "国际"
     }
 
+    private suspend fun fetchOpenF1TrackMap(
+        sessionKey: Int,
+        leaderNumber: Int,
+        refMillis: Long,
+    ): TrackMapData? = coroutineScope {
+        val outlineStart = formatIsoUtc(refMillis - 115_000L)
+        val carsStart = formatIsoUtc(refMillis - 12_000L)
+        val endIso = formatIsoUtc(refMillis)
+
+        val outlineDef = async {
+            runCatching {
+                openF1Api.getLocation(
+                    sessionKey = sessionKey,
+                    driverNumber = leaderNumber,
+                    dateGte = outlineStart,
+                    dateLte = endIso,
+                )
+            }.getOrDefault(emptyList())
+        }
+        val carsDef = async {
+            runCatching {
+                openF1Api.getLocation(
+                    sessionKey = sessionKey,
+                    dateGte = carsStart,
+                    dateLte = endIso,
+                )
+            }.getOrDefault(emptyList())
+        }
+
+        val rawOutline = outlineDef.await().filter { it.x != 0.0 || it.y != 0.0 }
+        val rawCars = carsDef.await().filter { it.x != 0.0 || it.y != 0.0 }
+        if (rawOutline.size < 20) return@coroutineScope null
+
+        val allX = rawOutline.map { it.x } + rawCars.map { it.x }
+        val allY = rawOutline.map { it.y } + rawCars.map { it.y }
+        val minX = allX.minOrNull() ?: return@coroutineScope null
+        val maxX = allX.maxOrNull() ?: return@coroutineScope null
+        val minY = allY.minOrNull() ?: return@coroutineScope null
+        val maxY = allY.maxOrNull() ?: return@coroutineScope null
+        val span = maxOf(maxX - minX, maxY - minY, 1.0)
+        val xOffset = (span - (maxX - minX)) / 2.0
+        val yOffset = (span - (maxY - minY)) / 2.0
+
+        val step = (rawOutline.size / 180).coerceAtLeast(1)
+        val normalizedOutline = rawOutline.filterIndexed { i, _ -> i % step == 0 }.map { pt ->
+            TrackPoint(
+                x = ((pt.x - minX + xOffset) / span).toFloat().coerceIn(0f, 1f),
+                y = (1.0 - (pt.y - minY + yOffset) / span).toFloat().coerceIn(0f, 1f),
+            )
+        }
+
+        val latestByDriver = rawCars
+            .groupBy { it.driverNumber }
+            .mapValues { (num, list) ->
+                val latest = list.maxByOrNull { it.date.orEmpty() }!!
+                DriverTrackPosition(
+                    driverNumber = num.toString(),
+                    x = ((latest.x - minX + xOffset) / span).toFloat().coerceIn(0f, 1f),
+                    y = (1.0 - (latest.y - minY + yOffset) / span).toFloat().coerceIn(0f, 1f),
+                )
+            }
+            .mapKeys { it.key.toString() }
+
+        TrackMapData(
+            outline = normalizedOutline,
+            driverPositions = latestByDriver,
+            isRealGps = latestByDriver.isNotEmpty(),
+        )
+    }
+
     private fun parseIsoMillis(iso: String?): Long? {
         if (iso.isNullOrBlank()) return null
         val cleaned = iso.substringBefore("+").substringBefore("Z")
@@ -583,6 +670,12 @@ class F1Repository {
             fmt.timeZone = TimeZone.getTimeZone("UTC")
             fmt.parse(cleaned)?.time
         }.getOrNull()
+    }
+
+    private fun formatIsoUtc(millis: Long): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        fmt.timeZone = TimeZone.getTimeZone("UTC")
+        return fmt.format(Date(millis))
     }
 
     private fun currentClockLabel(): String =

@@ -135,6 +135,26 @@ data class RaceChartData(
 )
 
 @Immutable
+data class TrackPoint(
+    val x: Float,
+    val y: Float,
+)
+
+@Immutable
+data class DriverTrackPosition(
+    val driverNumber: String,
+    val x: Float,
+    val y: Float,
+)
+
+@Immutable
+data class TrackMapData(
+    val outline: List<TrackPoint>,
+    val driverPositions: Map<String, DriverTrackPosition>,
+    val isRealGps: Boolean,
+)
+
+@Immutable
 data class LiveSessionSnapshot(
     val season: Int,
     val round: Int?,
@@ -153,6 +173,7 @@ data class LiveSessionSnapshot(
     val timings: List<TimingEntry>,
     val raceControlFeed: List<RaceControlEntry>,
     val raceChart: RaceChartData? = null,
+    val trackMap: TrackMapData? = null,
 )
 
 @Immutable
