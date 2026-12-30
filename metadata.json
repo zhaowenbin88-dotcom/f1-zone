@@ -1,0 +1,6 @@
+{
+  "name": "F1地带",
+  "description": "F1地带提供F1实时比赛遥测、动态位置与圈速差距图表、进站策略、1950–2026历年积分榜与各站成绩、2027赛程及车手与车队档案。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
